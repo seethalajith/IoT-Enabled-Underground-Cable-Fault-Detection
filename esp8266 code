@@ -1,0 +1,44 @@
+
+// ESP8266 NodeMCU — ThingSpeak Uplink
+#include <ESP8266WiFi.h>
+
+const char* ssid     = "YourSSID";
+const char* password = "YourPassword";
+const char* server   = "api.thingspeak.com";
+String apiKey        = "Z6TXD9D2BCVC5QAE";
+
+WiFiClient client;
+
+void setup() {
+  Serial.begin(9600);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED)
+    delay(500);
+}
+
+void loop() {
+  if (Serial.available()) {
+    String faultData = Serial.readStringUntil('\n');
+    int a = faultData.indexOf(',');
+    int b = faultData.indexOf(',', a + 1);
+
+    String r = faultData.substring(0, a);
+    String y = faultData.substring(a + 1, b);
+    String g = faultData.substring(b + 1);
+
+    if (client.connect(server, 80)) {
+      String post = "api_key=" + apiKey
+        + "&field1=" + r
+        + "&field2=" + y
+        + "&field3=" + g;
+      client.println("POST /update HTTP/1.1");
+      client.println("Host: api.thingspeak.com");
+      client.println("Content-Type: application/"
+                     "x-www-form-urlencoded");
+      client.print("Content-Length: ");
+      client.println(post.length());
+      client.println(); client.print(post);
+    }
+  }
+  delay(20000);
+}
